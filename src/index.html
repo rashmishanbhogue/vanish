@@ -1,0 +1,395 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>vanish</title>
+    <style>
+      * {box-sizing: border-box; margin: 0; padding: 0;}
+
+      html, body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: transparent;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+      }
+
+      .window {
+        position: absolute;
+        inset: 12px;
+        border-radius: 20px;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 8px 32px rgba(0,0,0,0.18), 0 2px 8px rgba(0,0,0,0.10);
+        -webkit-app-region: drag;
+        overflow: hidden;
+        transition: background 0.3s;
+      }
+
+      .window.yellow { background: #fef9c3; }
+      .window.pink { background: #fce7f3; }
+      .window.green { background: #dcfce7; }
+      .window.blue { background: #dbeafe; }
+      .window.cream { background: #faf8f5; }
+
+      .toolbar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 14px 16px 10px;
+        flex-shrink: 0;
+        -webkit-app-region: drag;
+      }
+
+      .traffic-lights {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        -webkit-app-region: no-drag;
+      }
+
+      .tl {
+        width: 12px; height: 12px;
+        border-radius: 50%;
+        border: none;
+        cursor: pointer;
+        transition: filter 0.15s;
+        flex-shrink: 0;
+      }
+
+      .tl:hover { filter: brightness(0.82); }
+      .tl-close { background: #ff5f57; }
+      .tl-minimise { background: #ffbd2e; }
+
+      .app-title {
+        font-size: 12px;
+        font-weight: 500;
+        color: rgba(0,0,0,0.35);
+        flex: 1;
+        text-align: center;
+        letter-spacing: 0.08em;
+      }
+
+      .format-btns {
+        display: flex;
+        gap: 4px;
+        -webkit-app-region: no-drag;
+      }
+
+      .fmt-btn {
+        width: 24px; height: 24px;
+        border-radius: 6px;
+        border: none;
+        background: rgba(0,0,0,0.06);
+        color: rgba(0,0,0,0.45);
+        font-size: 12px;
+        cursor: pointer;
+        display: flex; align-items: center; justify-content: center;
+        transition: background 0.1s;
+        flex-shrink: 0;
+      }
+
+      .fmt-btn:hover { background: rbga(0,0,0,0.12); }
+
+      .palette {
+        display: flex;
+        gap: 5px;
+        -webkit-app-region: no-drag;
+      }
+
+      .dot {
+        width: 14px; height: 14px;
+        border-radius: 50%;
+        cursor: pointer;
+        border: 2px solid transparent;
+        transition: border-color 0.15s, transform 0.1s;
+        flex-shrink: 0;
+      }
+
+      .dot:hover {transform: scale(1.2);}
+      .dot.active { border-color: rgba(0,0,0,0.4);}
+      .dot-yellow { background: #fef08a;}
+      .dot-pink { background: #fbcfe8;}
+      .dot-green { background: #bbf7d0; }
+      .dot-blue { background: #bfdbfe; }
+      .dot-cream { background: #e8e0d0; }
+
+      .write-area {
+        flex: 1;
+        padding: 4px 20px 16px;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        -webkit-app-region: no-drag;
+      }
+
+      #editor {
+        flex: 1;
+        width: 100%;
+        border: none;
+        background: transparent;
+        resize: none;
+        outline: none;
+        font-size: 15px;
+        line-height: 1.7;
+        color: rgba(0,0,0,0.75);
+        font-family: system-ui, -apple-system, sans-serif;
+        caret-color: rgba(0,0,0,0.5);
+      }
+
+      .editor::placeholder {
+        color: rgba(0,0,0,0.25);
+        font-style: italic;
+      }
+
+      .bottom-bar {
+        padding: 10px 20px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-shrink: 0;
+        -webkit-app-region: no-drag; 
+      }
+
+      .word-count {
+        font-size: 11px;
+        color: rgba(0,0,0,0.28);
+      }
+
+      .vanish-btn {
+        font-size: 12px;
+        font-weight: 500;
+        padding: 8px 18px;
+        border-radius: 20px;
+        border: none;
+        background: rgba(0,0,0,0.08);
+        color: rgba(0,0,0,0.5);
+        cursor: pointer;
+        transition: background 0.15s, color 0.15s;
+        letter-spacing: 0.02em;
+      }
+
+      .vanish-btn:hover {
+        background: rgba(0,0,0,0.14);
+        color: rgba(0,0,0,0.7);
+      }
+
+      .vanish-btn:disabled {
+        opacity: 0.3;
+        cursor: default;
+        pointer-events: none;
+      }
+
+      .particle-canvas {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        border-radius: 20px;
+        opacity: 0;
+      }
+
+      .window-burning {
+        animation: burnout 1.2s ease-in forwards;
+      }
+
+      @keyframes burnout {
+        0%   { opacity: 1; transform: scale(1) translateY(0); filter: brightness(1); }
+        40%  { opacity: 1; transform: scale(1.01) translateY(-4px); filter: brightness(1.4); }
+        100% { opacity: 0; transform: scale(0.92) translateY(-20px); filter: brightness(2); }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="window yellow" id="window">
+      <canvas class="particle-canvas" id="canvas"></canvas>
+
+      <div class="toolbar">
+        <div class="traffic-lights">
+          <button class="tl tl-close" onclick="closeApp()"></button>
+          <button class="tl tl-minimise" onclick="minimiseApp()"></button>
+        </div>
+
+        <span class="app-title">vanish</span>
+
+        <div class="format-btns">
+          <button class="fmt-btn" onclick="fmt('bold')" title="bold"><b>B</b></button>
+          <button class="fmt-btn" onclick="fmt('italic')" title="italic"><i>I</i></button>
+          <button class="fmt-btn" onclick="fmt('underline')" title="underline"><u>U</u></button>
+        </div>
+
+        <div class="palette">
+          <div class="dot dot-yellow active" onclick="setColour('yellow')" title="yellow"></div>
+          <div class="dot dot-pink" onclick="setColour('pink')" title="pink"></div>
+          <div class="dot dot-green" onclick="setColour('green')" title="green"></div>
+          <div class="dot dot-cream" onclick="setColour('cream')" title="cream"></div>
+        </div>
+      </div>
+
+
+      <div class="write-area">
+        <div id="editor" contenteditable="true" spellcheck="true" data-placeholder="write anything. it won't last."></div>
+      </div>
+
+      <div class="bottom-bar">
+        <span class="word-count" id="word-count">0 words</span>
+        <button class="vanish-btn" id="vanish-btn" onclick="startVanish()" disabled>let it go</button>
+      </div>
+    </div>
+
+    <style>
+      #editor:empty::before {
+        content: attr(data-placeholder);
+        color: rgba(0,0,0,0.25);
+        font-style: italic;
+        pointer-events: none;
+      }
+    </style>
+
+    <script>
+      const { ipcRenderer } = require('electron');
+
+      const PHRASES = ['let it go', 'throw it away', 'burn it', 'gone.'];
+      const COLORS=['yellow', 'pink', 'green', 'blue', 'cream'];
+
+      let phraseIndex = Math.floor(Math.random() * PHRASES.length);
+      let burning = false;
+
+      const win       = document.getElementById('window');
+      const editor    = document.getElementById('editor');
+      const vanishBtn = document.getElementById('vanish-btn');
+      const wordCount = document.getElementById('word-count');
+      const canvas    = document.getElementById('canvas');
+      const ctx       = canvas.getContext('2d');
+
+      vanishBtn.textContent = PHRASES[phraseIndex];
+
+      function setColour(c){
+        COLORS.forEach(x => win.classList.remove(x));
+        win.classList.add(c);
+        document.querySelectorAll('.dot').forEach(d=> d.classList.remove('active'));
+        document.querySelector('.dot-'+c).classList.add('active');
+      }
+
+      function fmt(cmd) {
+        document.execCommand(cmd);
+        editor.focus();
+      }
+
+      editor.addEventListener('input', () => {
+        const text = editor.innerText.trim();
+        const words = text ? text.split(/\s+/).filter(Boolean).length : 0;
+        wordCount.textContent=words + (words === 1 ? ' word' : ' words');
+        vanishBtn.disabled = words === 0;
+      });
+
+      function resizeCanvas() {
+        canvas.width = win.offsetWidth;
+        canvas.height = win.offsetHeight;
+      }
+
+      function getTextParticles() {
+        resizeCanvas();
+        const offscreen = document.createElement('canvas');
+        offscreen.width  = canvas.width;
+        offscreen.height = canvas.height;
+        const octx = offscreen.getContext('2d');
+    
+        const editorRect = editor.getBoundingClientRect();
+        const winRect    = win.getBoundingClientRect();
+        octx.font        = '15px system-ui, -apple-system, sans-serif';
+        octx.fillStyle   = 'rgba(0,0,0,0.75)';
+    
+        const lines = editor.innerText.split('\n');
+        const startX = editorRect.left - winRect.left;
+        const startY = editorRect.top  - winRect.top + 20;
+        lines.forEach((line, i) => {
+          octx.fillText(line, startX, startY + i * 25);
+        });
+    
+        const imageData = octx.getImageData(0, 0, offscreen.width, offscreen.height);
+        const pixels    = imageData.data;
+        const particles = [];
+        for (let y = 0; y < offscreen.height; y += 4) {
+          for (let x = 0; x < offscreen.width; x += 4) {
+            const idx = (y * offscreen.width + x) * 4;
+            if (pixels[idx + 3] > 100) {
+              particles.push({
+                x, y,
+                ox: x, oy: y,
+                vx: (Math.random() - 0.5) * 6,
+                vy: (Math.random() - 2.5) * 5,
+                alpha: 1,
+                size: Math.random() * 2.5 + 1,
+                color: `rgba(${pixels[idx]},${pixels[idx+1]},${pixels[idx+2]},1)`
+              });
+            }
+          }
+        }
+        return particles;
+      }
+
+      function animateParticles(particles) {
+        
+        canvas.style.opacity = '1';
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+        let frame = 0;
+        const total = 45;
+    
+        function tick() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          particles.forEach(p => {
+            p.x     += p.vx;
+            p.y     += p.vy;
+            p.vy    += 0.08;
+            p.vx    *= 0.98;
+            p.alpha -= 1 / total;
+            ctx.globalAlpha = Math.max(0, p.alpha);
+            ctx.fillStyle   = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+          });
+          ctx.globalAlpha = 1;
+          frame++;
+          if (frame < total) requestAnimationFrame(tick);
+          else {
+            win.classList.add('burning');
+            setTimeout(() => {
+              win.classList.remove('burning');
+              editor.innerHTML = '';
+              editor.style.opacity = '1';
+              canvas.style.opacity = '0';
+              wordCount.textContent = '0 words';
+              vanishBtn.disabled=true;
+              burning = false;
+              editor.focus();
+            }, 1100);
+          }
+        }
+        tick();
+      }
+
+      function startVanish() {
+        if (burning) return;
+          burning = true;
+
+        phraseIndex = (phraseIndex + 1) % PHRASES.length;
+        vanishBtn.textContent = PHRASES[phraseIndex];
+
+        const particles = getTextParticles();
+        editor.style.opacity = '0';
+        editor.style.transition = 'opacity 0.15s';
+
+        animateParticles(particles);
+      }
+
+      function closeApp() { ipcRenderer.invoke('close-window');}
+      function minimiseApp() { ipcRenderer.invoke('minimise-window');}
+
+      editor.focus();
+    </script>
+
+  </body>
+</html>
